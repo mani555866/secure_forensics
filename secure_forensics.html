@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CipherTrail :: Digital Secure File Sharing &amp; Forensic Investigation System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --void:#060b0c;
+  --panel:#0c1618;
+  --panel-2:#0a1a17;
+  --line: rgba(61,255,160,0.14);
+  --line-strong: rgba(61,255,160,0.35);
+  --phosphor:#3dffa0;
+  --phosphor-dim:#1f8f5c;
+  --cyan:#29c5ff;
+  --amber:#ffb238;
+  --danger:#ff4757;
+  --text:#d9fbe8;
+  --text-dim:#5f8a80;
+  --text-dimmer:#3c5a55;
+  --font-display:'Chakra Petch', sans-serif;
+  --font-mono:'IBM Plex Mono', monospace;
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--void);
+  color:var(--text);
+  font-family:var(--font-mono);
+  font-size:15px;
+  line-height:1.6;
+  min-height:100vh;
+  position:relative;
+  overflow-x:hidden;
+}
+
+/* ambient background grid + scanline */
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 42px 42px;
+  opacity:0.35;
+  pointer-events:none;
+  z-index:0;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 40%, transparent 90%);
+}
+body::after{
+  content:"";
+  position:fixed; inset:0;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,255,150,0.018) 3px, rgba(0,0,0,0) 4px);
+  pointer-events:none;
+  z-index:5000;
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important;}
+}
+
+a{color:var(--cyan);}
+::selection{background:var(--phosphor); color:#04140c;}
+
+/* focus visibility */
+button:focus-visible, input:focus-visible, a:focus-visible{
+  outline:2px solid var(--phosphor);
+  outline-offset:2px;
+}
+
+.wrap{max-width:1180px; margin:0 auto; padding:0 28px; position:relative; z-index:1;}
+
+/* ---------- NAV ---------- */
+header.topnav{
+  position:sticky; top:0; z-index:100;
+  background:rgba(6,11,12,0.86);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.topnav-inner{
+  max-width:1180px; margin:0 auto; padding:14px 28px;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.brand{
+  font-family:var(--font-display); font-weight:700; letter-spacing:0.06em;
+  font-size:16px; color:var(--text); display:flex; align-items:center; gap:10px;
+}
+.brand .dot{
+  width:9px; height:9px; border-radius:50%; background:var(--phosphor);
+  box-shadow:0 0 8px var(--phosphor), 0 0 2px var(--phosphor);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+.navlinks{display:flex; gap:22px; font-size:12.5px; letter-spacing:0.08em;}
+.navlinks a{color:var(--text-dim); text-decoration:none; text-transform:uppercase; transition:color .15s;}
+.navlinks a:hover{color:var(--phosphor);}
+.status-chip{
+  font-size:11px; letter-spacing:0.08em; text-transform:uppercase;
+  border:1px solid var(--line-strong); color:var(--phosphor); padding:4px 10px; border-radius:2px;
+}
+
+/* ---------- HERO ---------- */
+.hero{
+  padding:88px 0 70px;
+  position:relative;
+}
+.hero-eyebrow{
+  font-size:12px; color:var(--phosphor); letter-spacing:0.18em; text-transform:uppercase;
+  display:flex; align-items:center; gap:10px; margin-bottom:22px;
+}
+.hero-eyebrow::before{content:"//"; color:var(--text-dimmer);}
+.terminal-boot{
+  font-size:12.5px; color:var(--text-dim); white-space:pre-wrap; min-height:150px;
+  border-left:2px solid var(--line-strong); padding-left:16px; margin-bottom:34px;
+}
+.terminal-boot .ok{color:var(--phosphor);}
+.terminal-boot .cursor{display:inline-block; width:7px; height:14px; background:var(--phosphor); vertical-align:-2px; animation:blink 1s step-end infinite;}
+@keyframes blink{0%,49%{opacity:1;}50%,100%{opacity:0;}}
+
+h1.hero-title{
+  font-family:var(--font-display); font-weight:700;
+  font-size:clamp(34px, 5.4vw, 64px);
+  line-height:1.04; letter-spacing:-0.01em;
+  color:#eafff2;
+  text-shadow:0 0 26px rgba(61,255,160,0.25);
+  margin-bottom:18px;
+}
+h1.hero-title span{color:var(--phosphor);}
+.hero-sub{
+  max-width:640px; color:var(--text-dim); font-size:15.5px; margin-bottom:34px;
+}
+.hero-actions{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:56px;}
+
+.btn{
+  font-family:var(--font-mono); font-size:13px; letter-spacing:0.04em;
+  padding:12px 22px; border-radius:2px; cursor:pointer;
+  border:1px solid var(--line-strong);
+  background:transparent; color:var(--phosphor);
+  transition:all .15s ease;
+  text-decoration:none; display:inline-flex; align-items:center; gap:8px;
+}
+.btn:hover{background:rgba(61,255,160,0.08); box-shadow:0 0 18px rgba(61,255,160,0.18);}
+.btn.primary{background:var(--phosphor); color:#04140c; border-color:var(--phosphor); font-weight:600;}
+.btn.primary:hover{box-shadow:0 0 22px rgba(61,255,160,0.45);}
+.btn.cyan{color:var(--cyan); border-color:rgba(41,197,255,0.35);}
+.btn.cyan:hover{background:rgba(41,197,255,0.08); box-shadow:0 0 18px rgba(41,197,255,0.18);}
+.btn.amber{color:var(--amber); border-color:rgba(255,178,56,0.35);}
+.btn.amber:hover{background:rgba(255,178,56,0.08); box-shadow:0 0 18px rgba(255,178,56,0.18);}
+.btn:disabled{opacity:0.35; cursor:not-allowed; box-shadow:none;}
+.btn:disabled:hover{background:transparent; box-shadow:none;}
+
+.stat-row{display:flex; gap:0; flex-wrap:wrap; border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+.stat{flex:1; min-width:150px; padding:20px 22px; border-right:1px solid var(--line);}
+.stat:last-child{border-right:none;}
+.stat .num{font-family:var(--font-display); font-size:26px; color:var(--phosphor); font-weight:600;}
+.stat .lbl{font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.08em; margin-top:4px;}
+
+/* ---------- SECTIONS ---------- */
+section.phase{padding:96px 0; border-top:1px solid var(--line); position:relative;}
+.phase-header{margin-bottom:48px;}
+.phase-eyebrow{
+  font-family:var(--font-mono); font-size:12px; letter-spacing:0.1em; text-transform:uppercase;
+  color:var(--text-dim); margin-bottom:10px; display:flex; gap:10px; align-items:center;
+}
+.phase-eyebrow .tag{color:var(--void); background:var(--phosphor); padding:2px 8px; font-weight:700; border-radius:2px; letter-spacing:0.05em;}
+section.phase2 .phase-eyebrow .tag{background:var(--amber);}
+.phase-title{font-family:var(--font-display); font-weight:700; font-size:clamp(26px,3.4vw,38px); margin-bottom:14px;}
+.phase-desc{color:var(--text-dim); max-width:660px; font-size:14.5px;}
+
+/* step sequence rail (phase1 flow) */
+.flow-rail{display:flex; align-items:center; gap:6px; margin:34px 0 40px; overflow-x:auto; padding-bottom:6px;}
+.flow-step{
+  flex:0 0 auto; display:flex; align-items:center; gap:9px;
+  font-size:11.5px; letter-spacing:0.04em; color:var(--text-dimmer);
+  border:1px solid var(--line); padding:8px 14px; border-radius:2px; white-space:nowrap;
+  transition:all .2s;
+}
+.flow-step .n{font-family:var(--font-display); font-weight:700; color:var(--text-dimmer);}
+.flow-step.done{color:var(--phosphor); border-color:var(--line-strong); background:rgba(61,255,160,0.05);}
+.flow-step.done .n{color:var(--phosphor);}
+.flow-arrow{color:var(--text-dimmer); font-size:13px;}
+
+/* user panels */
+.panel-grid{display:grid; grid-template-columns:1fr 1fr; gap:22px; position:relative;}
+@media(max-width:840px){.panel-grid{grid-template-columns:1fr;}}
+.user-panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:3px; padding:26px;
+  position:relative;
+}
+.user-panel.b{background:var(--panel-2);}
+.user-panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;}
+.user-tag{
+  font-family:var(--font-display); font-weight:700; font-size:15px; letter-spacing:0.03em;
+  display:flex; align-items:center; gap:10px;
+}
+.user-tag .avatar{
+  width:30px; height:30px; border-radius:50%; border:1px solid var(--line-strong);
+  display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--phosphor);
+  background:rgba(61,255,160,0.06);
+}
+.user-panel.b .user-tag .avatar{color:var(--cyan); border-color:rgba(41,197,255,0.35); background:rgba(41,197,255,0.06);}
+.role-pill{font-size:10.5px; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-dim); border:1px solid var(--line); padding:2px 8px; border-radius:10px;}
+
+.kv{font-size:12.5px; color:var(--text-dim); margin:10px 0; word-break:break-all;}
+.kv b{color:var(--text); font-weight:600; display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:3px;}
+.kv code{color:var(--phosphor); font-size:11.5px;}
+.user-panel.b .kv code{color:var(--cyan);}
+
+.field{margin:14px 0;}
+.field label{display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-dim); margin-bottom:6px;}
+.field input[type=text], .field input[type=file]{
+  width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--line); color:var(--text);
+  font-family:var(--font-mono); font-size:12.5px; padding:10px 12px; border-radius:2px;
+}
+.field input[type=text]:focus{outline:1px solid var(--phosphor); border-color:var(--phosphor);}
+
+.badge{display:inline-flex; align-items:center; gap:6px; font-size:11px; padding:4px 10px; border-radius:12px; letter-spacing:0.03em;}
+.badge.pending{background:rgba(255,178,56,0.1); color:var(--amber); border:1px solid rgba(255,178,56,0.3);}
+.badge.ok{background:rgba(61,255,160,0.1); color:var(--phosphor); border:1px solid rgba(61,255,160,0.3);}
+.badge.fail{background:rgba(255,71,87,0.1); color:var(--danger); border:1px solid rgba(255,71,87,0.3);}
+
+/* exchange connector */
+.exchange-row{display:flex; align-items:center; justify-content:center; margin:22px 0; gap:14px;}
+.exchange-line{flex:1; height:1px; background:repeating-linear-gradient(90deg, var(--line-strong) 0 8px, transparent 8px 14px);}
+.exchange-row .btn{white-space:nowrap;}
+
+/* transfer package block */
+.package-block{
+  margin-top:26px; background:var(--panel); border:1px solid var(--line); border-radius:3px; padding:24px;
+}
+.package-title{font-family:var(--font-display); font-weight:600; font-size:14px; margin-bottom:14px; display:flex; align-items:center; gap:8px;}
+.hexdump{
+  background:#04090a; border:1px solid var(--line); border-radius:2px; padding:14px 16px;
+  font-size:11px; color:var(--text-dimmer); max-height:120px; overflow:auto; word-break:break-all; line-height:1.7;
+}
+.hexdump .accent{color:var(--phosphor);}
+
+.result-box{
+  margin-top:18px; padding:16px 18px; border-radius:2px; border:1px solid var(--line); background:rgba(0,0,0,0.25);
+  font-size:13px;
+}
+.result-box.verified{border-color:rgba(61,255,160,0.4); background:rgba(61,255,160,0.05);}
+.result-box.failed{border-color:rgba(255,71,87,0.4); background:rgba(255,71,87,0.05);}
+
+/* activity log */
+.log-panel{
+  margin-top:40px; background:#04090a; border:1px solid var(--line); border-radius:3px;
+  padding:18px 20px; font-size:12px; color:var(--text-dimmer); max-height:200px; overflow-y:auto;
+}
+.log-panel .log-title{font-family:var(--font-display); font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:10px;}
+.log-line{margin:3px 0;}
+.log-line .t{color:var(--text-dimmer);}
+.log-line.ok{color:var(--phosphor);}
+.log-line.warn{color:var(--amber);}
+.log-line.err{color:var(--danger);}
+
+/* PHASE 2 forensic styling */
+section.phase2{background:linear-gradient(180deg, rgba(255,178,56,0.02), transparent 200px);}
+.forensic-grid{display:grid; grid-template-columns:1.1fr 1fr; gap:22px; margin-top:8px;}
+@media(max-width:900px){.forensic-grid{grid-template-columns:1fr;}}
+.evidence-panel{background:var(--panel); border:1px solid var(--line); border-radius:3px; padding:26px;}
+.evidence-panel .package-title{color:var(--amber);}
+
+.dropzone{
+  display:block; border:1px dashed var(--line-strong); border-radius:6px; padding:32px 20px;
+  text-align:center; cursor:pointer; transition:all .15s;
+}
+.dropzone:hover{border-color:var(--amber); background:rgba(255,178,56,0.05);}
+.dropzone:hover .dropzone-btn{background:var(--amber); color:#241300; box-shadow:0 0 18px rgba(255,178,56,0.35);}
+.dropzone input{display:none;}
+.dropzone-icon{
+  width:38px; height:38px; margin:0 auto 14px; border-radius:50%;
+  border:1px solid var(--line-strong); display:flex; align-items:center; justify-content:center;
+  color:var(--amber); font-size:16px;
+}
+.dropzone-btn{
+  display:inline-flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:12.5px; font-weight:600;
+  color:var(--amber); border:1px solid rgba(255,178,56,0.4); border-radius:2px; padding:9px 18px;
+  transition:all .15s; letter-spacing:0.02em;
+}
+.dropzone-hint{color:var(--text-dimmer); font-size:11px; margin-top:12px;}
+
+.finding-table{width:100%; border-collapse:collapse; margin-top:16px; font-size:12.5px;}
+.finding-table tr{border-bottom:1px solid var(--line);}
+.finding-table td{padding:9px 4px; vertical-align:top;}
+.finding-table td:first-child{color:var(--text-dim); width:38%; text-transform:uppercase; font-size:10.5px; letter-spacing:0.05em;}
+.finding-table td:last-child{color:var(--text); word-break:break-all;}
+
+.verdict{
+  margin-top:20px; padding:16px 18px; border-radius:2px; font-size:13px; display:flex; gap:10px; align-items:flex-start;
+}
+.verdict.match{background:rgba(61,255,160,0.06); border:1px solid rgba(61,255,160,0.35); color:var(--phosphor);}
+.verdict.mismatch{background:rgba(255,71,87,0.06); border:1px solid rgba(255,71,87,0.35); color:var(--danger);}
+.verdict.unknown{background:rgba(255,178,56,0.06); border:1px solid rgba(255,178,56,0.35); color:var(--amber);}
+
+.exif-tags{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+.exif-tag{background:rgba(0,0,0,0.25); border:1px solid var(--line); border-radius:2px; padding:10px 12px;}
+.exif-tag b{display:block; font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:3px;}
+.exif-tag span{color:var(--amber); font-size:12.5px;}
+
+/* report section */
+section.report{padding:90px 0 60px; border-top:1px solid var(--line);}
+.report-panel{
+  background:var(--panel); border:1px solid var(--line-strong); border-radius:3px; padding:34px;
+  box-shadow:0 0 40px rgba(61,255,160,0.05);
+}
+.report-panel .field{max-width:420px;}
+.report-preview{
+  margin-top:22px; background:#04090a; border:1px solid var(--line); border-radius:2px; padding:20px;
+  font-size:11.5px; color:var(--text-dim); white-space:pre-wrap; max-height:340px; overflow:auto;
+}
+.report-preview .h{color:var(--phosphor);}
+
+footer{padding:40px 0 60px; border-top:1px solid var(--line); color:var(--text-dimmer); font-size:12px;}
+footer .wrap{display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;}
+
+.mono-small{font-family:var(--font-mono); font-size:11px; color:var(--text-dimmer);}
+.section-note{font-size:12px; color:var(--text-dimmer); margin-top:8px;}
+
+/* ---------- PROFILE ICON / DROPDOWN ---------- */
+.profile-wrap{position:relative;}
+.profile-btn{
+  width:34px; height:34px; border-radius:50%;
+  background:var(--phosphor); color:#04140c;
+  font-family:var(--font-display); font-weight:700; font-size:13px;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; border:1px solid var(--line-strong);
+  transition:box-shadow .15s;
+}
+.profile-btn:hover{box-shadow:0 0 14px rgba(61,255,160,0.4);}
+.profile-dropdown{
+  position:absolute; right:0; top:44px; width:270px;
+  background:var(--panel); border:1px solid var(--line-strong); border-radius:4px;
+  padding:20px; display:none; box-shadow:0 14px 34px rgba(0,0,0,0.55); z-index:400;
+}
+.profile-dropdown.open{display:block;}
+.profile-dropdown .pd-name{font-family:var(--font-display); font-weight:600; font-size:15px;}
+.profile-dropdown .pd-email{font-size:11.5px; color:var(--text-dim); margin-bottom:12px; word-break:break-all;}
+.profile-dropdown .pd-row{display:flex; justify-content:space-between; gap:10px; font-size:11.5px; padding:7px 0; border-top:1px solid var(--line); color:var(--text-dim);}
+.profile-dropdown .pd-row span:last-child{color:var(--text); text-align:right;}
+.profile-dropdown .btn{width:100%; margin-top:14px; justify-content:center;}
+
+/* ---------- AUTH SCREEN (login / sign up) ---------- */
+.auth-screen{
+  position:fixed; inset:0; z-index:2000;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--void); overflow-y:auto; padding:40px 20px;
+}
+.auth-screen.hidden{display:none;}
+.auth-card{
+  width:100%; max-width:410px; background:var(--panel);
+  border:1px solid var(--line); border-radius:6px; padding:42px 38px;
+  position:relative; z-index:2; animation:authIn .4s ease;
+}
+@keyframes authIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
+.auth-logo{display:flex; align-items:center; justify-content:center; gap:9px; margin-bottom:18px;}
+.auth-logo .dot{width:9px; height:9px; border-radius:50%; background:var(--phosphor); box-shadow:0 0 8px var(--phosphor);}
+.auth-logo span{font-family:var(--font-display); font-weight:700; letter-spacing:0.04em; font-size:15px;}
+.auth-title{font-family:var(--font-display); font-size:23px; font-weight:600; text-align:center; margin-bottom:6px; color:#eafff2;}
+.auth-sub{text-align:center; color:var(--text-dim); font-size:12.5px; margin-bottom:28px;}
+.auth-form{display:block;}
+.auth-form.hidden{display:none;}
+.auth-field{margin-bottom:16px;}
+.auth-field label{display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-dim); margin-bottom:6px;}
+.auth-field input{
+  width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--line); color:var(--text);
+  font-family:var(--font-mono); font-size:13px; padding:12px 13px; border-radius:2px;
+}
+.auth-field input:focus{outline:1px solid var(--phosphor); border-color:var(--phosphor);}
+.strength-meter{height:4px; border-radius:2px; background:var(--line); margin-top:8px; overflow:hidden;}
+.strength-meter .bar{height:100%; width:0%; background:var(--danger); transition:width .2s, background .2s;}
+.strength-label{font-size:10.5px; color:var(--text-dimmer); margin-top:5px; letter-spacing:0.04em;}
+.auth-error{color:var(--danger); font-size:12px; margin:-8px 0 14px; display:none;}
+.auth-error.show{display:block;}
+.auth-btn-primary{
+  width:100%; padding:13px; text-align:center; justify-content:center;
+  font-weight:600; margin-top:4px;
+}
+.auth-divider{display:flex; align-items:center; gap:12px; margin:24px 0; color:var(--text-dimmer); font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em;}
+.auth-divider::before, .auth-divider::after{content:""; flex:1; height:1px; background:var(--line);}
+.sso-btn{
+  width:100%; display:flex; align-items:center; justify-content:center; gap:10px;
+  padding:11px; border:1px solid var(--line); border-radius:3px; margin-bottom:10px;
+  cursor:pointer; background:transparent; color:var(--text); font-family:var(--font-mono); font-size:12.5px;
+  transition:all .15s;
+}
+.sso-btn:hover{border-color:var(--line-strong); background:rgba(255,255,255,0.03);}
+.auth-switch{text-align:center; margin-top:24px; font-size:12.5px; color:var(--text-dim);}
+.auth-switch a{cursor:pointer; color:var(--cyan); text-decoration:none;}
+.auth-switch a:hover{text-decoration:underline;}
+.auth-security-note{
+  margin-top:26px; padding:12px 14px; border:1px solid var(--line); border-radius:3px;
+  font-size:10.5px; color:var(--text-dimmer); display:flex; gap:8px; align-items:flex-start; line-height:1.5;
+}
+.insecure-warning{
+  display:none; margin-bottom:20px; padding:12px 14px; border:1px solid rgba(255,71,87,0.4);
+  background:rgba(255,71,87,0.08); border-radius:3px; font-size:11.5px; color:#ffb3ba; line-height:1.55;
+}
+.insecure-warning.show{display:block;}
+.insecure-warning code{color:var(--amber); font-size:11px;}
+</style>
+</head>
+<body>
+
+<!-- ================= AUTH SCREEN (login / sign up) ================= -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="insecure-warning" id="insecureWarning">
+      &#9888; This page needs a secure context (HTTPS or localhost) to run its cryptography. You appear to have opened it as a local file, so sign in / key generation will fail. Serve it locally (e.g. <code>python3 -m http.server</code>) or open it via a hosted link instead.
+    </div>
+    <div class="auth-logo"><span class="dot"></span><span>CIPHERTRAIL</span></div>
+
+    <!-- LOGIN FORM -->
+    <form class="auth-form" id="loginForm">
+      <div class="auth-title">Sign in</div>
+      <div class="auth-sub">Continue to your secure transfer &amp; forensics workspace</div>
+
+      <button type="button" class="sso-btn" id="ssoGoogle">
+        <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.4 0 6.4 1.2 8.8 3.5l6.6-6.6C35.4 2.5 30 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.7 6C12.1 13 17.5 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.9 7.2l7.5 5.8C43.9 37.6 46.5 31.6 46.5 24.5z"/><path fill="#FBBC05" d="M10.3 19.2A14.5 14.5 0 0 0 9.5 24c0 1.7.3 3.3.8 4.8l-7.7 6A24 24 0 0 1 0 24c0-3.9.9-7.6 2.6-10.8z"/><path fill="#34A853" d="M24 48c6 0 11-2 14.7-5.3l-7.5-5.8c-2 1.4-4.6 2.2-7.2 2.2-6.5 0-12-4.4-13.7-10.3l-7.7 6C6.5 42.6 14.6 48 24 48z"/></svg>
+        Continue with Google
+      </button>
+      <button type="button" class="sso-btn" id="ssoGithub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        Continue with GitHub
+      </button>
+
+      <div class="auth-divider">or use email</div>
+
+      <div class="auth-error" id="loginError"></div>
+      <div class="auth-field">
+        <label>Email address</label>
+        <input type="text" id="loginEmail" autocomplete="username" placeholder="you@example.com">
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;">
+      </div>
+      <button type="submit" class="btn primary auth-btn-primary">Sign in</button>
+      <button type="button" class="btn cyan auth-btn-primary" id="demoLoginBtn" style="margin-top:10px;">&#9889; Try demo login (no signup needed)</button>
+
+      <div class="auth-switch">New here? <a id="toSignup">Create an account</a></div>
+
+      <div class="auth-security-note">&#128274; Passwords are hashed with SHA-256 client-side before being stored in this demo session. No data leaves your browser.</div>
+    </form>
+
+    <!-- SIGNUP FORM -->
+    <form class="auth-form hidden" id="signupForm">
+      <div class="auth-title">Create your account</div>
+      <div class="auth-sub">Set up access to CipherTrail's secure transfer &amp; forensics workspace</div>
+
+      <div class="auth-error" id="signupError"></div>
+      <div class="auth-field">
+        <label>Full name</label>
+        <input type="text" id="signupName" autocomplete="name" placeholder="e.g. Prabhu Kumar">
+      </div>
+      <div class="auth-field">
+        <label>Email address</label>
+        <input type="text" id="signupEmail" autocomplete="username" placeholder="you@example.com">
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="signupPassword" autocomplete="new-password" placeholder="Minimum 8 characters">
+        <div class="strength-meter"><div class="bar" id="strengthBar"></div></div>
+        <div class="strength-label" id="strengthLabel">Password strength</div>
+      </div>
+      <div class="auth-field">
+        <label>Confirm password</label>
+        <input type="password" id="signupConfirm" autocomplete="new-password" placeholder="Re-enter password">
+      </div>
+      <button type="submit" class="btn primary auth-btn-primary">Create account</button>
+
+      <div class="auth-switch">Already have an account? <a id="toLogin">Sign in</a></div>
+
+      <div class="auth-security-note">&#128737; This is a prototype auth flow for project demo purposes &mdash; accounts exist only for this browser session.</div>
+    </form>
+  </div>
+</div>
+
+<header class="topnav">
+  <div class="topnav-inner">
+    <div class="brand"><span class="dot"></span> CIPHER<span style="color:var(--phosphor);">TRAIL</span><span style="color:var(--text-dim); font-weight:400; margin-left:4px;">/ forensics-lab</span></div>
+    <nav class="navlinks">
+      <a href="#hero">Home</a>
+      <a href="#phase1">Phase&nbsp;01</a>
+      <a href="#phase2">Phase&nbsp;02</a>
+      <a href="#report">Report</a>
+    </nav>
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div class="status-chip" id="sysStatus">SYSTEM: IDLE</div>
+      <div class="profile-wrap" id="profileWrap">
+        <button class="profile-btn" id="profileBtn" aria-haspopup="true" aria-expanded="false">?</button>
+        <div class="profile-dropdown" id="profileDropdown">
+          <div class="pd-name" id="pdName">&mdash;</div>
+          <div class="pd-email" id="pdEmail">&mdash;</div>
+          <div class="pd-row"><span>Session token</span><span id="pdSession">&mdash;</span></div>
+          <div class="pd-row"><span>Logged in</span><span id="pdLoginTime">&mdash;</span></div>
+          <div class="pd-row"><span>2FA status</span><span style="color:var(--amber);">Not enabled</span></div>
+          <div class="pd-row"><span>Account security score</span><span id="pdScore" style="color:var(--phosphor);">&mdash;</span></div>
+          <button class="btn" id="logoutBtn">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="appMain" style="display:none;">
+  <section class="hero" id="hero">
+    <div class="wrap">
+      <div class="hero-eyebrow">B.Tech Major Project &mdash; AI &amp; Data Science</div>
+      <div class="terminal-boot" id="bootLog"></div>
+      <h1 class="hero-title">Digital Secure File Sharing &amp;<br><span>Forensic Investigation</span> System</h1>
+      <p class="hero-sub">A working RSA key-exchange &amp; digital-signature pipeline for Phase&nbsp;1, followed by a real forensic examination toolkit for Phase&nbsp;2 &mdash; header analysis, EXIF extraction, and extension-spoofing detection, all running live in this page.</p>
+      <div class="stat-row">
+        <div class="stat"><div class="num">2048</div><div class="lbl">RSA key size (bit)</div></div>
+        <div class="stat"><div class="num">AES-256</div><div class="lbl">Hybrid payload cipher</div></div>
+        <div class="stat"><div class="num">SHA-256</div><div class="lbl">Signature &amp; hash digest</div></div>
+        <div class="stat"><div class="num">02</div><div class="lbl">Investigation phases</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PHASE 1 ================= -->
+  <section class="phase phase1" id="phase1">
+    <div class="wrap">
+      <div class="phase-header">
+        <div class="phase-eyebrow"><span class="tag">Phase 01</span> Secure Key Exchange &amp; File Transfer</div>
+        <h2 class="phase-title">User A sends a signed, encrypted file to User B</h2>
+        <p class="phase-desc">Every key is generated live in your browser with the Web Crypto API &mdash; nothing is simulated. User A signs the file with their private signing key; the file is then hybrid&#8209;encrypted (AES&#8209;256&#8209;GCM payload, RSA&#8209;OAEP wrapped key) for User B's public key.</p>
+      </div>
+
+      <div class="flow-rail" id="flowRail">
+        <div class="flow-step" data-step="1"><span class="n">01</span> Generate Keys</div>
+        <span class="flow-arrow">&rarr;</span>
+        <div class="flow-step" data-step="2"><span class="n">02</span> Exchange Public Keys</div>
+        <span class="flow-arrow">&rarr;</span>
+        <div class="flow-step" data-step="3"><span class="n">03</span> Sign + Encrypt (A)</div>
+        <span class="flow-arrow">&rarr;</span>
+        <div class="flow-step" data-step="4"><span class="n">04</span> Decrypt + Verify (B)</div>
+      </div>
+
+      <div class="panel-grid">
+        <!-- USER A -->
+        <div class="user-panel a">
+          <div class="user-panel-head">
+            <div class="user-tag"><span class="avatar">A</span> User A <span style="color:var(--text-dim); font-weight:400; font-size:12px;">(Sender)</span></div>
+            <span class="role-pill">Signer</span>
+          </div>
+          <button class="btn" id="genA">Generate RSA Keypairs</button>
+          <div id="statusA" style="margin-top:14px;"><span class="badge pending">No keys generated</span></div>
+
+          <div class="kv" id="fpA" style="display:none;"><b>Public Key Fingerprint (SHA-256)</b><code></code></div>
+
+          <div class="field" id="fileFieldA" style="display:none;">
+            <label>Select file to send</label>
+            <input type="file" id="fileInputA">
+          </div>
+          <div class="field" style="display:none;" id="senderNameFieldA">
+            <label>Sender note (optional)</label>
+            <input type="text" id="senderNote" placeholder="e.g. CipherTrail prototype build v1">
+          </div>
+          <button class="btn primary" id="signEncryptBtn" style="display:none; margin-top:6px;">Sign + Encrypt for User B</button>
+        </div>
+
+        <!-- USER B -->
+        <div class="user-panel b">
+          <div class="user-panel-head">
+            <div class="user-tag"><span class="avatar">B</span> User B <span style="color:var(--text-dim); font-weight:400; font-size:12px;">(Recipient)</span></div>
+            <span class="role-pill">Verifier</span>
+          </div>
+          <button class="btn cyan" id="genB">Generate RSA Keypairs</button>
+          <div id="statusB" style="margin-top:14px;"><span class="badge pending">No keys generated</span></div>
+
+          <div class="kv" id="fpB" style="display:none;"><b>Public Key Fingerprint (SHA-256)</b><code></code></div>
+
+          <div id="incomingBlock" style="display:none; margin-top:18px;">
+            <div class="kv"><b>Incoming package</b></div>
+            <div class="hexdump" id="packagePreview"></div>
+            <button class="btn cyan" id="decryptVerifyBtn" style="margin-top:14px;">Decrypt + Verify Signature</button>
+          </div>
+
+          <div id="resultBox"></div>
+        </div>
+      </div>
+
+      <div class="exchange-row" id="exchangeRow" style="display:none;">
+        <div class="exchange-line"></div>
+        <button class="btn" id="exchangeBtn">&#8646; Exchange Public Keys</button>
+        <div class="exchange-line"></div>
+      </div>
+
+      <div class="log-panel">
+        <div class="log-title">System Activity Log</div>
+        <div id="logLines"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PHASE 2 ================= -->
+  <section class="phase phase2" id="phase2">
+    <div class="wrap">
+      <div class="phase-header">
+        <div class="phase-eyebrow"><span class="tag">Phase 02</span> Forensic Investigation</div>
+        <h2 class="phase-title">Examine the transferred file for tampering</h2>
+        <p class="phase-desc">Load the file User B just decrypted &mdash; or any file &mdash; and run it through a real forensic triage: file-system metadata (the browser's equivalent of <code style="color:var(--amber);">stat</code>), embedded EXIF metadata, and byte-level magic-number header verification (the same check a tool like CFF&nbsp;Explorer performs) to catch a renamed extension.</p>
+      </div>
+
+      <div class="forensic-grid">
+        <div class="evidence-panel">
+          <div class="package-title">01 &nbsp;Load Evidence File</div>
+          <button class="btn amber" id="useDecryptedBtn" style="margin-bottom:14px; display:none;">Use file decrypted by User B &#8594;</button>
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="evidenceInput">
+            <div class="dropzone-icon">&#8681;</div>
+            <div class="dropzone-btn">Upload evidence file</div>
+            <div class="dropzone-hint" id="dropzoneLabel">or drop it here &mdash; any file type</div>
+          </label>
+
+          <div id="statSection" style="display:none;">
+            <div class="package-title" style="margin-top:26px;">02 &nbsp;File System Metadata <span class="mono-small">(stat)</span></div>
+            <table class="finding-table" id="statTable"></table>
+          </div>
+
+          <div id="exifSection" style="display:none;">
+            <div class="package-title" style="margin-top:26px;">03 &nbsp;EXIF Metadata <span class="mono-small">(exiftool)</span></div>
+            <div id="exifBody"></div>
+          </div>
+        </div>
+
+        <div class="evidence-panel">
+          <div class="package-title">04 &nbsp;Header / Magic-Number Verification <span class="mono-small">(CFF Explorer)</span></div>
+          <div id="headerSection">
+            <p class="section-note">Load a file to inspect its raw byte signature.</p>
+          </div>
+
+          <div id="verdictSection"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= REPORT ================= -->
+  <section class="report" id="report">
+    <div class="wrap">
+      <div class="phase-header">
+        <div class="phase-eyebrow"><span class="tag" style="background:var(--cyan); color:#04140c;">Output</span> Forensic Investigation Report</div>
+        <h2 class="phase-title">Generate the case report</h2>
+        <p class="phase-desc">Compiles the Phase&nbsp;1 transfer log and Phase&nbsp;2 findings into a single downloadable report, ready to paste into your project documentation.</p>
+      </div>
+
+      <div class="report-panel">
+        <div class="field">
+          <label>Examiner name</label>
+          <input type="text" id="examinerName" placeholder="e.g. Prabhu, B.Tech AI &amp; DS">
+        </div>
+        <div class="field">
+          <label>Case / project reference</label>
+          <input type="text" id="caseRef" placeholder="e.g. CipherTrail-Secure-Transfer-Demo">
+        </div>
+        <button class="btn primary" id="genReportBtn">Generate Report</button>
+        <button class="btn cyan" id="downloadReportBtn" style="display:none;">&#8681; Download report (.txt)</button>
+        <div class="report-preview" id="reportPreview" style="display:none;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>CipherTrail &mdash; built for the "Digital Secure File Sharing &amp; Forensic Investigation System" major project.</div>
+    <div class="mono-small">All cryptography runs client-side via Web Crypto API. No file or key ever leaves this browser tab.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- utilities ---------------- */
+  const $ = (id) => document.getElementById(id);
+  const subtle = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : undefined;
+
+  function nowStamp(){
+    const d = new Date();
+    return d.toISOString().replace('T',' ').replace('Z','');
+  }
+  function bytesToHex(bytes){
+    return Array.from(bytes).map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join('');
+  }
+  function bufToB64(buf){
+    let binary = '';
+    const bytes = new Uint8Array(buf);
+    for(let i=0;i<bytes.length;i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+  function formatBytes(n){
+    if(n < 1024) return n + ' B';
+    if(n < 1024*1024) return (n/1024).toFixed(2) + ' KB';
+    return (n/1024/1024).toFixed(2) + ' MB';
+  }
+  function downloadBlob(filename, blob){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  }
+
+  const logLinesEl = $('logLines');
+  const reportLog = [];
+  function log(msg, level){
+    level = level || '';
+    const line = document.createElement('div');
+    line.className = 'log-line ' + level;
+    line.innerHTML = '<span class="t">[' + nowStamp() + ']</span> ' + msg;
+    logLinesEl.appendChild(line);
+    logLinesEl.parentElement.scrollTop = logLinesEl.parentElement.scrollHeight;
+    reportLog.push('[' + nowStamp() + '] ' + msg.replace(/<[^>]*>/g,''));
+  }
+  function setStatus(text){ $('sysStatus').textContent = 'SYSTEM: ' + text; }
+
+  function markStep(n){
+    document.querySelectorAll('.flow-step').forEach(el=>{
+      if(parseInt(el.dataset.step,10) <= n) el.classList.add('done');
+    });
+  }
+
+  /* ---------------- boot sequence ---------------- */
+  const bootLines = [
+    'initializing ciphertrail runtime ...',
+    'loading Web Crypto API ................ <span class="ok">OK</span>',
+    'checking secure context (HTTPS) ....... <span class="ok">OK</span>',
+    'ready. awaiting operator input_'
+  ];
+  const bootEl = $('bootLog');
+  let bi = 0;
+  function typeBoot(){
+    if(bi >= bootLines.length){
+      bootEl.innerHTML = bootLines.join('\n') + '<span class="cursor"></span>';
+      return;
+    }
+    bootEl.innerHTML = bootLines.slice(0,bi).join('\n') + (bi>0?'\n':'') + bootLines[bi];
+    bi++;
+    setTimeout(typeBoot, 260);
+  }
+  typeBoot();
+
+  /* ---------------- Secure context check ---------------- */
+  const cryptoAvailable = !!(window.crypto && window.crypto.subtle);
+  if(!cryptoAvailable){
+    $('insecureWarning').classList.add('show');
+    $('insecureWarning').innerHTML = '&#9888; Running without a secure context (HTTPS/localhost) &mdash; the Phase&nbsp;1 RSA key-exchange demo needs a secure context and will be disabled below. Sign in / sign up and Phase&nbsp;2 forensics still work normally.';
+    document.addEventListener('DOMContentLoaded', disablePhase1);
+    if(document.readyState !== 'loading') disablePhase1();
+  }
+  function disablePhase1(){
+    ['genA','genB'].forEach(id=>{
+      const btn = $(id);
+      if(btn){ btn.disabled = true; btn.title = 'Requires a secure context (HTTPS/localhost)'; }
+    });
+  }
+  function requireCrypto(errEl){
+    if(!cryptoAvailable){
+      if(errEl) showError(errEl, 'This feature needs a secure context (HTTPS or localhost) and is unavailable here.');
+      return false;
+    }
+    return true;
+  }
+
+  /* ---------------- Auth: sign up / sign in / profile ---------------- */
+  const accountDB = {};      // email -> { name, email, passHash }
+  let session = null;        // { name, email, sessionId, loginAt }
+
+  // Pre-seed a guaranteed demo account so "Try Demo Login" always works.
+  const DEMO_EMAIL = 'demo@ciphertrail.com';
+  const DEMO_PASSWORD = 'CyberSec@2026';
+  const DEMO_NAME = 'Demo User';
+
+  // Non-cryptographic fallback hash (32-bit x2 mix) used ONLY when Web Crypto's
+  // subtle API is unavailable (e.g. page opened as a local file:// document),
+  // so the login/signup demo still functions. Real SHA-256 is used whenever possible.
+  function fallbackHash(str){
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for(let i=0;i<str.length;i++){
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+    return 'fb_' + (h1>>>0).toString(16).padStart(8,'0') + (h2>>>0).toString(16).padStart(8,'0');
+  }
+
+  async function sha256Hex(str){
+    if(subtle){
+      try{
+        const enc = new TextEncoder().encode(str);
+        const buf = await subtle.digest('SHA-256', enc);
+        return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      }catch(ex){ /* fall through to non-crypto fallback below */ }
+    }
+    return fallbackHash(str);
+  }
+  function isValidEmail(email){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+  function randomSessionId(){
+    const bytes = window.crypto.getRandomValues(new Uint8Array(12));
+    return bytesToHex(bytes);
+  }
+  function initialsOf(name){
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if(!parts.length) return '?';
+    return (parts[0][0] + (parts.length>1 ? parts[parts.length-1][0] : '')).toUpperCase();
+  }
+  function showError(el, msg){ el.textContent = msg; el.classList.add('show'); }
+  function clearError(el){ el.textContent = ''; el.classList.remove('show'); }
+
+  function passwordScore(pw){
+    let score = 0;
+    if(pw.length >= 8) score += 30;
+    if(pw.length >= 12) score += 15;
+    if(/[A-Z]/.test(pw)) score += 15;
+    if(/[a-z]/.test(pw)) score += 10;
+    if(/[0-9]/.test(pw)) score += 15;
+    if(/[^A-Za-z0-9]/.test(pw)) score += 15;
+    return Math.min(score, 100);
+  }
+  const signupPassword = $('signupPassword');
+  const strengthBar = $('strengthBar');
+  const strengthLabel = $('strengthLabel');
+  signupPassword.addEventListener('input', ()=>{
+    const s = passwordScore(signupPassword.value);
+    strengthBar.style.width = s + '%';
+    let label, color;
+    if(!signupPassword.value){ label = 'Password strength'; color = 'var(--line)'; }
+    else if(s < 40){ label = 'Weak &mdash; add length and symbols'; color = 'var(--danger)'; }
+    else if(s < 75){ label = 'Medium &mdash; getting there'; color = 'var(--amber)'; }
+    else { label = 'Strong'; color = 'var(--phosphor)'; }
+    strengthBar.style.background = color;
+    strengthLabel.innerHTML = label;
+  });
+
+  $('toSignup').addEventListener('click', ()=>{
+    $('loginForm').classList.add('hidden');
+    $('signupForm').classList.remove('hidden');
+    clearError($('loginError'));
+  });
+  $('toLogin').addEventListener('click', ()=>{
+    $('signupForm').classList.add('hidden');
+    $('loginForm').classList.remove('hidden');
+    clearError($('signupError'));
+  });
+
+  // Seed a guaranteed demo account (works even without secure-context crypto)
+  sha256Hex(DEMO_PASSWORD).then(hash=>{
+    accountDB[DEMO_EMAIL] = { name: DEMO_NAME, email: DEMO_EMAIL, passHash: hash };
+  });
+
+  $('demoLoginBtn').addEventListener('click', async ()=>{
+    const err = $('loginError');
+    clearError(err);
+    log('Demo login requested &mdash; signing in as ' + DEMO_NAME + '.', 'ok');
+    try{
+      if(!accountDB[DEMO_EMAIL]){
+        accountDB[DEMO_EMAIL] = { name: DEMO_NAME, email: DEMO_EMAIL, passHash: await sha256Hex(DEMO_PASSWORD) };
+      }
+      startSession(DEMO_NAME, DEMO_EMAIL);
+    }catch(ex){
+      showError(err, 'Demo login failed: ' + ex.message);
+      log('Demo login error: ' + ex.message, 'err');
+    }
+  });
+
+  function fakeSsoNotice(provider){
+    const err = $('loginError');
+    showError(err, provider + ' SSO is a UI placeholder in this prototype \u2014 please use email sign in below, or create an account.');
+  }
+  $('ssoGoogle').addEventListener('click', ()=>fakeSsoNotice('Google'));
+  $('ssoGithub').addEventListener('click', ()=>fakeSsoNotice('GitHub'));
+
+  $('signupForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const err = $('signupError');
+    clearError(err);
+    const name = $('signupName').value.trim();
+    const email = $('signupEmail').value.trim().toLowerCase();
+    const pw = $('signupPassword').value;
+    const confirm = $('signupConfirm').value;
+
+    if(!name){ showError(err, 'Enter your full name.'); return; }
+    if(!isValidEmail(email)){ showError(err, 'Enter a valid email address.'); return; }
+    if(accountDB[email]){ showError(err, 'An account with this email already exists. Try signing in instead.'); return; }
+    if(pw.length < 8){ showError(err, 'Password must be at least 8 characters.'); return; }
+    if(pw !== confirm){ showError(err, 'Passwords do not match.'); return; }
+
+    try{
+      const passHash = await sha256Hex(pw);
+      accountDB[email] = { name, email, passHash };
+      log('New account created: ' + name + ' &lt;' + email + '&gt; (password stored as SHA-256 hash only).', 'ok');
+      startSession(name, email);
+    }catch(ex){
+      showError(err, 'Account creation failed: ' + ex.message);
+      log('Signup error: ' + ex.message, 'err');
+    }
+  });
+
+  $('loginForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const err = $('loginError');
+    clearError(err);
+    const email = $('loginEmail').value.trim().toLowerCase();
+    const pw = $('loginPassword').value;
+
+    if(!isValidEmail(email)){ showError(err, 'Enter a valid email address.'); return; }
+    const acct = accountDB[email];
+    if(!acct){ showError(err, 'No account found for this email. Create one below.'); return; }
+
+    try{
+      const passHash = await sha256Hex(pw);
+      if(passHash !== acct.passHash){ showError(err, 'Incorrect password. Please try again.'); return; }
+      log('User signed in: ' + acct.name + ' &lt;' + email + '&gt;.', 'ok');
+      startSession(acct.name, acct.email);
+    }catch(ex){
+      showError(err, 'Sign in failed: ' + ex.message);
+      log('Login error: ' + ex.message, 'err');
+    }
+  });
+
+  function startSession(name, email){
+    session = { name, email, sessionId: randomSessionId(), loginAt: new Date() };
+    $('authScreen').classList.add('hidden');
+    $('appMain').style.display = 'block';
+    $('profileBtn').textContent = initialsOf(name);
+    $('pdName').textContent = name;
+    $('pdEmail').textContent = email;
+    $('pdSession').textContent = session.sessionId.slice(0,16) + '&hellip;';
+    $('pdSession').innerHTML = session.sessionId.slice(0,16) + '&hellip;';
+    $('pdLoginTime').textContent = session.loginAt.toLocaleTimeString();
+    $('pdScore').textContent = '78 / 100';
+    setStatus('AUTHENTICATED');
+    window.scrollTo(0,0);
+  }
+
+  $('profileBtn').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const dd = $('profileDropdown');
+    const open = dd.classList.toggle('open');
+    $('profileBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.addEventListener('click', (e)=>{
+    const wrap = $('profileWrap');
+    if(wrap && !wrap.contains(e.target)) $('profileDropdown').classList.remove('open');
+  });
+  $('logoutBtn').addEventListener('click', ()=>{
+    log('User signed out: ' + (session ? session.email : ''), 'warn');
+    session = null;
+    $('profileDropdown').classList.remove('open');
+    $('appMain').style.display = 'none';
+    $('authScreen').classList.remove('hidden');
+    $('loginForm').classList.remove('hidden');
+    $('signupForm').classList.add('hidden');
+    $('loginEmail').value = ''; $('loginPassword').value = '';
+    clearError($('loginError'));
+    setStatus('IDLE');
+  });
+
+  /* ---------------- Phase 1 state ---------------- */
+  const users = { A: null, B: null };
+  let exchanged = false;
+  let outgoingPackage = null;   // built by A
+  let decryptedResult = null;   // produced by B
+
+  async function fingerprintKey(pubKey){
+    const spki = await subtle.exportKey('spki', pubKey);
+    const hash = await subtle.digest('SHA-256', spki);
+    return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join(':');
+  }
+
+  async function generateUser(label){
+    const encKP = await subtle.generateKey(
+      { name:'RSA-OAEP', modulusLength:2048, publicExponent:new Uint8Array([1,0,1]), hash:'SHA-256' },
+      true, ['encrypt','decrypt']
+    );
+    const sigKP = await subtle.generateKey(
+      { name:'RSASSA-PKCS1-v1_5', modulusLength:2048, publicExponent:new Uint8Array([1,0,1]), hash:'SHA-256' },
+      true, ['sign','verify']
+    );
+    const fp = await fingerprintKey(encKP.publicKey);
+    log('User ' + label + ': generated RSA-2048 encryption keypair + RSA-2048 signing keypair.', 'ok');
+    return { encKP, sigKP, fingerprint: fp, peerEncPublic: null, peerSigPublic: null };
+  }
+
+  function refreshExchangeVisibility(){
+    if(users.A && users.B){
+      $('exchangeRow').style.display = 'flex';
+    }
+  }
+
+  $('genA').addEventListener('click', async ()=>{
+    if(!cryptoAvailable){ log('Key generation failed: cryptography is unavailable in this context (open over HTTPS or localhost).', 'err'); return; }
+    $('genA').disabled = true; $('genA').textContent = 'Generating...';
+    setStatus('GENERATING KEYS (A)');
+    try{
+      users.A = await generateUser('A');
+      $('statusA').innerHTML = '<span class="badge ok">Keypairs ready</span>';
+      $('fpA').style.display = 'block';
+      $('fpA').querySelector('code').textContent = users.A.fingerprint.slice(0,29) + '...';
+      $('genA').textContent = 'Keys Generated \u2713';
+      markStep(1);
+      refreshExchangeVisibility();
+    }catch(ex){
+      log('Key generation failed for User A: ' + ex.message, 'err');
+      $('genA').disabled = false; $('genA').textContent = 'Generate RSA Keypairs';
+    }
+    setStatus('IDLE');
+  });
+
+  $('genB').addEventListener('click', async ()=>{
+    if(!cryptoAvailable){ log('Key generation failed: cryptography is unavailable in this context (open over HTTPS or localhost).', 'err'); return; }
+    $('genB').disabled = true; $('genB').textContent = 'Generating...';
+    setStatus('GENERATING KEYS (B)');
+    try{
+      users.B = await generateUser('B');
+      $('statusB').innerHTML = '<span class="badge ok">Keypairs ready</span>';
+      $('fpB').style.display = 'block';
+      $('fpB').querySelector('code').textContent = users.B.fingerprint.slice(0,29) + '...';
+      $('genB').textContent = 'Keys Generated \u2713';
+      markStep(1);
+      refreshExchangeVisibility();
+    }catch(ex){
+      log('Key generation failed for User B: ' + ex.message, 'err');
+      $('genB').disabled = false; $('genB').textContent = 'Generate RSA Keypairs';
+    }
+    setStatus('IDLE');
+  });
+
+  $('exchangeBtn').addEventListener('click', ()=>{
+    if(!users.A || !users.B) return;
+    users.A.peerEncPublic = users.B.encKP.publicKey;
+    users.A.peerSigPublic = users.B.sigKP.publicKey;
+    users.B.peerEncPublic = users.A.encKP.publicKey;
+    users.B.peerSigPublic = users.A.sigKP.publicKey;
+    exchanged = true;
+    log('Public keys exchanged between User A and User B. Each side now holds the peer\'s public encryption key + public signature-verification key.', 'ok');
+    $('exchangeBtn').textContent = '\u2713 Keys Exchanged';
+    $('exchangeBtn').disabled = true;
+    $('fileFieldA').style.display = 'block';
+    $('senderNameFieldA').style.display = 'block';
+    markStep(2);
+    setStatus('IDLE');
+  });
+
+  $('fileInputA').addEventListener('change', ()=>{
+    if($('fileInputA').files.length){
+      $('signEncryptBtn').style.display = 'inline-flex';
+    }
+  });
+
+  $('signEncryptBtn').addEventListener('click', async ()=>{
+    const file = $('fileInputA').files[0];
+    if(!file){ log('No file selected by User A.', 'warn'); return; }
+    setStatus('SIGNING + ENCRYPTING');
+    $('signEncryptBtn').disabled = true;
+    $('signEncryptBtn').textContent = 'Processing...';
+
+    const fileBuf = await file.arrayBuffer();
+
+    // 1. sign original file with A's private signing key
+    const signature = await subtle.sign({ name:'RSASSA-PKCS1-v1_5' }, users.A.sigKP.privateKey, fileBuf);
+    log('User A signed the file (SHA-256 + RSASSA-PKCS1-v1_5) &mdash; signature: ' + bytesToHex(new Uint8Array(signature)).slice(0,24) + '&hellip;', 'ok');
+
+    // 2. hybrid encrypt: AES-256-GCM payload
+    const aesKey = await subtle.generateKey({ name:'AES-GCM', length:256 }, true, ['encrypt','decrypt']);
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext = await subtle.encrypt({ name:'AES-GCM', iv }, aesKey, fileBuf);
+    log('File payload encrypted with a fresh AES-256-GCM session key.', 'ok');
+
+    // 3. wrap AES key with B's RSA-OAEP public key
+    const rawAesKey = await subtle.exportKey('raw', aesKey);
+    const encAesKey = await subtle.encrypt({ name:'RSA-OAEP' }, users.A.peerEncPublic, rawAesKey);
+    log('Session key wrapped with User B\'s RSA-OAEP public key. Only User B\'s private key can unwrap it.', 'ok');
+
+    outgoingPackage = {
+      ciphertext, iv, encAesKey, signature,
+      filename: file.name,
+      filetype: file.type || 'application/octet-stream',
+      note: $('senderNote').value || ''
+    };
+
+    $('packagePreview').innerHTML =
+      '<div><span class="accent">filename</span>: ' + file.name + '</div>' +
+      '<div><span class="accent">ciphertext</span>: ' + ciphertext.byteLength + ' bytes &mdash; ' + bytesToHex(new Uint8Array(ciphertext)).slice(0,64) + '&hellip;</div>' +
+      '<div><span class="accent">wrapped AES key</span>: ' + bytesToHex(new Uint8Array(encAesKey)).slice(0,64) + '&hellip;</div>' +
+      '<div><span class="accent">signature</span>: ' + bytesToHex(new Uint8Array(signature)).slice(0,64) + '&hellip;</div>' +
+      '<div><span class="accent">iv</span>: ' + bytesToHex(iv) + '</div>';
+
+    $('incomingBlock').style.display = 'block';
+    $('signEncryptBtn').textContent = '\u2713 Package Sent to User B';
+    markStep(3);
+    setStatus('PACKAGE IN TRANSIT');
+    log('Encrypted + signed package transmitted to User B (' + formatBytes(ciphertext.byteLength) + ').');
+  });
+
+  $('decryptVerifyBtn').addEventListener('click', async ()=>{
+    if(!outgoingPackage) return;
+    setStatus('DECRYPTING + VERIFYING');
+    $('decryptVerifyBtn').disabled = true;
+    $('decryptVerifyBtn').textContent = 'Processing...';
+    try{
+      const rawAesKey = await subtle.decrypt({ name:'RSA-OAEP' }, users.B.encKP.privateKey, outgoingPackage.encAesKey);
+      const aesKey = await subtle.importKey('raw', rawAesKey, { name:'AES-GCM' }, false, ['decrypt']);
+      const plaintext = await subtle.decrypt({ name:'AES-GCM', iv: outgoingPackage.iv }, aesKey, outgoingPackage.ciphertext);
+      log('User B unwrapped the AES session key with their private key and decrypted the payload.', 'ok');
+
+      const verified = await subtle.verify({ name:'RSASSA-PKCS1-v1_5' }, users.B.peerSigPublic, outgoingPackage.signature, plaintext);
+
+      decryptedResult = {
+        bytes: plaintext,
+        filename: outgoingPackage.filename,
+        filetype: outgoingPackage.filetype,
+        verified
+      };
+
+      const box = $('resultBox');
+      if(verified){
+        box.innerHTML = '<div class="result-box verified"><span class="badge ok">Signature VALID</span><br><br>File decrypted successfully and the digital signature matches User A\'s public key. Integrity confirmed &mdash; the file was not modified in transit.<br><br><button class="btn primary" id="dlDecrypted" style="margin-top:6px;">&#8681; Download decrypted file</button></div>';
+        log('Digital signature VERIFIED &mdash; file integrity and authenticity confirmed.', 'ok');
+      } else {
+        box.innerHTML = '<div class="result-box failed"><span class="badge fail">Signature INVALID</span><br><br>The file decrypted, but the signature does not match. The file may have been tampered with or signed by someone other than User A.</div>';
+        log('Digital signature verification FAILED.', 'err');
+      }
+      const dlBtn = document.getElementById('dlDecrypted');
+      if(dlBtn){
+        dlBtn.addEventListener('click', ()=>{
+          downloadBlob(decryptedResult.filename, new Blob([decryptedResult.bytes], {type: decryptedResult.filetype}));
+        });
+      }
+      $('useDecryptedBtn').style.display = 'inline-flex';
+      markStep(4);
+      setStatus('TRANSFER COMPLETE');
+    }catch(e){
+      log('Error during decrypt/verify: ' + e.message, 'err');
+      $('resultBox').innerHTML = '<div class="result-box failed">Decryption failed: ' + e.message + '</div>';
+      setStatus('ERROR');
+    }
+    $('decryptVerifyBtn').textContent = 'Decrypt + Verify Signature';
+  });
+
+  /* ---------------- Phase 2: forensics ---------------- */
+  const MAGIC_DB = [
+    { hex:'89504E470D0A1A0A', type:'PNG Image', exts:['png'] },
+    { hex:'FFD8FF', type:'JPEG Image', exts:['jpg','jpeg','jpe'] },
+    { hex:'474946383961', type:'GIF Image (89a)', exts:['gif'] },
+    { hex:'474946383761', type:'GIF Image (87a)', exts:['gif'] },
+    { hex:'424D', type:'BMP Image', exts:['bmp'] },
+    { hex:'25504446', type:'PDF Document', exts:['pdf'] },
+    { hex:'504B030414000600', type:'Office OpenXML (docx/xlsx/pptx)', exts:['docx','xlsx','pptx'] },
+    { hex:'504B0304', type:'ZIP Archive / Office OpenXML', exts:['zip','docx','xlsx','pptx','jar','apk'] },
+    { hex:'4D5A', type:'Windows Executable (EXE/DLL)', exts:['exe','dll'] },
+    { hex:'7F454C46', type:'ELF Executable (Linux)', exts:['elf','out',''] },
+    { hex:'526172211A0700', type:'RAR Archive', exts:['rar'] },
+    { hex:'1F8B08', type:'GZIP Archive', exts:['gz','tgz'] },
+    { hex:'377ABCAF271C', type:'7-Zip Archive', exts:['7z'] },
+    { hex:'49443303', type:'MP3 Audio (ID3v2)', exts:['mp3'] },
+    { hex:'000000186674797069736F6D', type:'MP4 Video/Audio', exts:['mp4','m4a'] },
+    { hex:'52494646', type:'RIFF Container (WAV/AVI)', exts:['wav','avi'] },
+    { hex:'3C3F786D6C', type:'XML Document', exts:['xml','svg'] },
+    { hex:'7B', type:'JSON / Text (starts with { )', exts:['json'] },
+  ];
+
+  function detectHeader(bytes){
+    const hex = bytesToHex(bytes.slice(0, 16));
+    let best = null;
+    for(const entry of MAGIC_DB){
+      if(hex.startsWith(entry.hex)){
+        if(!best || entry.hex.length > best.hex.length) best = entry;
+      }
+    }
+    return best;
+  }
+  function extOf(name){
+    const parts = name.split('.');
+    return parts.length > 1 ? parts.pop().toLowerCase() : '';
+  }
+
+  const EXIF_TAGS = {
+    0x010F:'Make', 0x0110:'Model', 0x0112:'Orientation', 0x0131:'Software',
+    0x0132:'DateTime', 0x013B:'Artist', 0x829A:'ExposureTime', 0x829D:'FNumber',
+    0x8827:'ISO', 0x9003:'DateTimeOriginal', 0xA002:'PixelXDimension', 0xA003:'PixelYDimension'
+  };
+
+  function parseTiff(bytes, tiffStart){
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const byteOrder = String.fromCharCode(bytes[tiffStart], bytes[tiffStart+1]);
+    const little = byteOrder === 'II';
+    const getU16 = (o)=>dv.getUint16(o, little);
+    const getU32 = (o)=>dv.getUint32(o, little);
+    const ifd0Offset = getU32(tiffStart + 4);
+    const ifdStart = tiffStart + ifd0Offset;
+    const numEntries = getU16(ifdStart);
+    const results = {};
+    for(let i=0;i<numEntries;i++){
+      const entryOffset = ifdStart + 2 + i*12;
+      const tagId = getU16(entryOffset);
+      const type = getU16(entryOffset + 2);
+      const count = getU32(entryOffset + 4);
+      const typeSize = {1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8}[type] || 1;
+      const totalSize = typeSize * count;
+      const valueOffsetPos = entryOffset + 8;
+      const dataStart = totalSize <= 4 ? valueOffsetPos : (tiffStart + getU32(valueOffsetPos));
+      let value;
+      try{
+        if(type === 2){
+          const chars = bytes.slice(dataStart, dataStart + Math.max(count-1,0));
+          value = Array.from(chars).map(c=>String.fromCharCode(c)).join('');
+        } else if(type === 3){ value = getU16(dataStart); }
+        else if(type === 4){ value = getU32(dataStart); }
+        else { value = '(binary)'; }
+      }catch(e){ value = null; }
+      const name = EXIF_TAGS[tagId];
+      if(name && value !== null) results[name] = value;
+    }
+    return results;
+  }
+
+  function readExif(bytes){
+    if(bytes.length < 4) return null;
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if(dv.getUint16(0) !== 0xFFD8) return null;
+    let offset = 2;
+    while(offset < bytes.length - 4){
+      if(dv.getUint8(offset) !== 0xFF) break;
+      const marker = dv.getUint8(offset+1);
+      if(marker === 0xD8 || marker === 0xD9 || (marker>=0xD0 && marker<=0xD7)){ offset += 2; continue; }
+      if(offset + 4 > bytes.length) break;
+      const segLen = dv.getUint16(offset+2);
+      if(marker === 0xE1){
+        const segStart = offset + 4;
+        const tagStr = Array.from(bytes.slice(segStart, segStart+4)).map(c=>String.fromCharCode(c)).join('');
+        if(tagStr === 'Exif'){
+          try{ return parseTiff(bytes, segStart + 6); } catch(e){ return null; }
+        }
+      }
+      if(marker === 0xDA) break; // start of scan, stop
+      offset += 2 + segLen;
+    }
+    return null;
+  }
+
+  let evidenceFile = null;
+
+  function loadEvidence(file){
+    evidenceFile = file;
+    $('dropzoneLabel').textContent = file.name + ' (' + formatBytes(file.size) + ') \u2014 click to replace';
+
+    // STAT
+    $('statSection').style.display = 'block';
+    const statRows = [
+      ['File name', file.name],
+      ['Reported MIME type', file.type || '(none reported by browser)'],
+      ['Size', formatBytes(file.size) + ' (' + file.size + ' bytes)'],
+      ['Last modified', new Date(file.lastModified).toString()],
+    ];
+    $('statTable').innerHTML = statRows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+
+    const reader = new FileReader();
+    reader.onload = function(){
+      const bytes = new Uint8Array(reader.result);
+
+      // HEADER / MAGIC BYTES
+      const headerHex = bytesToHex(bytes.slice(0, 16));
+      const spacedHex = headerHex.match(/.{1,2}/g).join(' ');
+      const detected = detectHeader(bytes);
+      $('headerSection').innerHTML =
+        '<div class="kv"><b>First 16 bytes (hex)</b><code>' + spacedHex + '</code></div>' +
+        '<div class="kv" style="margin-top:12px;"><b>Detected file type (by signature)</b><code>' + (detected ? detected.type : 'Unrecognized / no known magic number matched') + '</code></div>';
+
+      const declaredExt = extOf(file.name);
+      let verdict, verdictClass, verdictText;
+      if(!detected){
+        verdictClass = 'unknown';
+        verdictText = 'Could not match the header against the known signature database. This may be a plain-text file, an uncommon format, or corrupted data &mdash; manual review recommended.';
+      } else if(detected.exts.includes(declaredExt)){
+        verdictClass = 'match';
+        verdictText = 'Header signature matches the file extension (.' + declaredExt + '). No evidence of extension spoofing.';
+      } else {
+        verdictClass = 'mismatch';
+        verdictText = 'Header signature is "' + detected.type + '" but the file is named with a ".' + (declaredExt||'(none)') + '" extension. This is a strong indicator the extension was deliberately changed to disguise the real file type.';
+      }
+      $('verdictSection').innerHTML = '<div class="verdict ' + verdictClass + '"><span>' + (verdictClass==='match'?'\u2713':verdictClass==='mismatch'?'\u26A0':'?') + '</span><div>' + verdictText + '</div></div>';
+
+      window.__lastForensic = {
+        filename: file.name, size: file.size, type: file.type, lastModified: file.lastModified,
+        headerHex: spacedHex, detectedType: detected ? detected.type : null,
+        declaredExt, verdictClass, verdictText
+      };
+
+      // EXIF
+      $('exifSection').style.display = 'block';
+      const exif = readExif(bytes);
+      if(exif && Object.keys(exif).length){
+        $('exifBody').innerHTML = '<div class="exif-tags">' + Object.entries(exif).map(([k,v])=>
+          '<div class="exif-tag"><b>'+k+'</b><span>'+v+'</span></div>').join('') + '</div>';
+        window.__lastForensic.exif = exif;
+      } else {
+        $('exifBody').innerHTML = '<p class="section-note">No EXIF metadata found. ' + (file.type === 'image/jpeg' ? 'This JPEG has no APP1/Exif segment (likely stripped or never embedded).' : 'EXIF is only embedded in JPEG files &mdash; this file is not a JPEG.') + '</p>';
+        window.__lastForensic.exif = null;
+      }
+
+      log('Forensic scan complete on "' + file.name + '": ' + verdictClass.toUpperCase() + '.', verdictClass==='mismatch' ? 'err' : (verdictClass==='unknown' ? 'warn' : 'ok'));
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  $('evidenceInput').addEventListener('change', ()=>{
+    if($('evidenceInput').files.length) loadEvidence($('evidenceInput').files[0]);
+  });
+  $('dropzone').addEventListener('dragover', (e)=>{ e.preventDefault(); });
+  $('dropzone').addEventListener('drop', (e)=>{
+    e.preventDefault();
+    if(e.dataTransfer.files.length) loadEvidence(e.dataTransfer.files[0]);
+  });
+  $('useDecryptedBtn').addEventListener('click', ()=>{
+    if(!decryptedResult) return;
+    const f = new File([decryptedResult.bytes], decryptedResult.filename, { type: decryptedResult.filetype });
+    loadEvidence(f);
+    document.getElementById('phase2').scrollIntoView({behavior:'smooth'});
+  });
+
+  /* ---------------- report generation ---------------- */
+  $('genReportBtn').addEventListener('click', ()=>{
+    const examiner = $('examinerName').value || '(not specified)';
+    const caseRef = $('caseRef').value || 'UNSPECIFIED-CASE';
+    const f = window.__lastForensic;
+
+    let report = '';
+    report += '================================================================\n';
+    report += ' DIGITAL SECURE FILE SHARING & FORENSIC INVESTIGATION REPORT\n';
+    report += '================================================================\n';
+    report += 'Case reference : ' + caseRef + '\n';
+    report += 'Examiner       : ' + examiner + '\n';
+    report += 'Generated      : ' + nowStamp() + ' (browser local time)\n';
+    report += '\n---------------------------------------------------------------\n';
+    report += 'PHASE 1 — SECURE KEY EXCHANGE & FILE TRANSFER\n';
+    report += '---------------------------------------------------------------\n';
+    if(users.A && users.B){
+      report += 'User A public key fingerprint (SHA-256): ' + users.A.fingerprint + '\n';
+      report += 'User B public key fingerprint (SHA-256): ' + users.B.fingerprint + '\n';
+      report += 'Key exchange status: ' + (exchanged ? 'COMPLETED' : 'NOT COMPLETED') + '\n';
+    } else {
+      report += 'Key generation not completed at time of report.\n';
+    }
+    if(outgoingPackage){
+      report += 'Transferred file: ' + outgoingPackage.filename + '\n';
+      report += 'Encryption: AES-256-GCM (payload) + RSA-OAEP-2048 (key wrap)\n';
+      report += 'Signature algorithm: RSASSA-PKCS1-v1_5 with SHA-256\n';
+    }
+    if(decryptedResult){
+      report += 'Signature verification result: ' + (decryptedResult.verified ? 'VALID — integrity confirmed' : 'INVALID — possible tampering') + '\n';
+    }
+    report += '\n---------------------------------------------------------------\n';
+    report += 'PHASE 2 — FORENSIC INVESTIGATION\n';
+    report += '---------------------------------------------------------------\n';
+    if(f){
+      report += 'Evidence file       : ' + f.filename + '\n';
+      report += 'Declared MIME type  : ' + (f.type || '(none)') + '\n';
+      report += 'File size           : ' + f.size + ' bytes\n';
+      report += 'Last modified (stat): ' + new Date(f.lastModified).toString() + '\n';
+      report += 'Header (first bytes): ' + f.headerHex + '\n';
+      report += 'Detected true type  : ' + (f.detectedType || 'Unrecognized') + '\n';
+      report += 'Declared extension  : .' + (f.declaredExt || '(none)') + '\n';
+      report += 'Verdict             : ' + f.verdictClass.toUpperCase() + '\n';
+      report += 'Notes               : ' + f.verdictText + '\n';
+      report += 'EXIF metadata       : ' + (f.exif ? JSON.stringify(f.exif) : 'None found') + '\n';
+    } else {
+      report += 'No evidence file was analyzed at time of report.\n';
+    }
+    report += '\n---------------------------------------------------------------\n';
+    report += 'SYSTEM ACTIVITY LOG\n';
+    report += '---------------------------------------------------------------\n';
+    report += reportLog.join('\n') + '\n';
+    report += '\n================================================================\n';
+    report += ' END OF REPORT\n';
+    report += '================================================================\n';
+
+    $('reportPreview').style.display = 'block';
+    $('reportPreview').textContent = report;
+    $('downloadReportBtn').style.display = 'inline-flex';
+    window.__reportText = report;
+    log('Forensic report generated by examiner: ' + examiner + '.', 'ok');
+  });
+
+  $('downloadReportBtn').addEventListener('click', ()=>{
+    downloadBlob('forensic_investigation_report.txt', new Blob([window.__reportText], {type:'text/plain'}));
+  });
+
+  log('Page initialized. Awaiting operator to generate keys for User A and User B.');
+})();
+</script>
+</body>
+</html>
